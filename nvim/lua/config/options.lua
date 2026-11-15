@@ -46,8 +46,17 @@ vim.api.nvim_create_autocmd('ColorScheme', {
   end,
 })
 
--- the active light/dark mode is written by ~/dotfiles/scripts/theme
+-- the active light/dark mode is written by scripts/theme (Linux) or follows
+-- the system appearance (macOS, where no theme script runs)
 local function detect_background()
+  if vim.fn.has('mac') == 1 then
+    local out = vim.fn.system({ 'defaults', 'read', '-g', 'AppleInterfaceStyle' })
+    if vim.v.shell_error == 0 and out:find('Dark') then
+      return 'dark'
+    end
+    return 'light'
+  end
+
   local state = (os.getenv('XDG_STATE_HOME') or (os.getenv('HOME') .. '/.local/state')) .. '/theme/mode'
   local f = io.open(state, 'r')
   if not f then

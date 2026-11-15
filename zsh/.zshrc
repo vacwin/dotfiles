@@ -82,13 +82,18 @@ setopt prompt_subst
 zsh_theme_prompt() {
   local state="${XDG_STATE_HOME:-$HOME/.local/state}/theme/mode"
   local mode=dark theme="${ZSH_THEME:-mono}"
-  # root: fall back to the invoking user's mode (sudo -i) so a root shell in a
-  # light session still uses the light palette
-  if (( EUID == 0 )) && [[ ! -r "$state" && -n "${SUDO_USER:-}" ]]; then
-    state="/home/$SUDO_USER/.local/state/theme/mode"
+  if [[ "$OS" == "Mac" ]]; then
+    # no theme script: follow the system appearance live
+    [[ "$(defaults read -g AppleInterfaceStyle 2>/dev/null)" == Dark ]] && mode=dark || mode=light
+  else
+    # root: fall back to the invoking user's mode (sudo -i) so a root shell in a
+    # light session still uses the light palette
+    if (( EUID == 0 )) && [[ ! -r "$state" && -n "${SUDO_USER:-}" ]]; then
+      state="$(eval echo "~$SUDO_USER")/.local/state/theme/mode"
+    fi
+    [[ -r "$state" ]] && mode="$(<"$state")"
+    [[ "$mode" == light ]] || mode=dark
   fi
-  [[ -r "$state" ]] && mode="$(<"$state")"
-  [[ "$mode" == light ]] || mode=dark
   # root gets its own palette: all-red prompt, impossible to confuse
   (( EUID == 0 )) && theme="$theme-root"
   # ansi fallbacks in case the generated theme is missing

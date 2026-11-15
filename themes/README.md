@@ -90,3 +90,16 @@ THEME=paper theme sync
 Затем в `zsh/.zshrc` поменяй `theme=mono` в `zsh_theme_prompt` и
 `ghostty/config.d/colors.conf` (`light:paper-light,dark:paper-dark`),
 `tmux/tmux.conf` — на новые имена файлов. Проще: оставить одну тему.
+
+## macOS
+
+`install.sh` линкует кроссплатформенную часть (zsh, ghostty, nvim, opencode,
+tmux, скрипты). Hyprland/Waybar/SwayNC/tofi/cava/hyprlock и системный
+`/etc/ly/config.ini` — только Linux, на маке пропускаются.
+
+Светлую/тёмную тему на маке задаёт система: ghostty сам переключает
+`theme = light:...,dark:...`, tmux смотрит `AppleInterfaceStyle` (и ловит
+смену через `client-light-theme`/`client-dark-theme`), zsh-промпт проверяет
+`defaults` на каждый промпт, nvim — при старте. `scripts/theme` на маке
+запускать не нужно (он остаётся для Linux/Hyprland).
+

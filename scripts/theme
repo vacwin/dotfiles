@@ -18,7 +18,17 @@
 #   THEME_PALETTE=path    explicit palette path
 set -u
 
-DOTFILES="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+resolve_path() { # portable `readlink -f` (macOS readlink has no -f)
+  local path="$1" dir
+  while [[ -L "$path" ]]; do
+    dir="$(cd "$(dirname "$path")" && pwd -P)" || return 1
+    path="$(readlink "$path")"
+    [[ "$path" == /* ]] || path="$dir/$path"
+  done
+  printf '%s/%s' "$(cd "$(dirname "$path")" && pwd -P)" "$(basename "$path")"
+}
+
+DOTFILES="$(cd "$(dirname "$(resolve_path "$0")")/.." && pwd -P)"
 THEME="${THEME:-mono}"
 PALETTE="${THEME_PALETTE:-$DOTFILES/themes/$THEME.conf}"
 LOCAL_CONF="$DOTFILES/hypr/conf.d/local.conf"
@@ -103,8 +113,15 @@ rgba() { # #rrggbb alpha -> "rgba(r, g, b, a)"
 hypr_rgb() { printf 'rgb(%s)' "$(hex "$1")"; }
 
 ansi() { # ansi <mode> <0..15>
-  local -n _palette_ansi="${1}_ansi"
-  printf '%s' "${_palette_ansi[$2]}"
+  # indirect array access without namerefs: macOS ships bash 3.2
+  eval "printf '%s' \"\${${1}_ansi[$2]}\""
+}
+
+symlink() { # symlink <target> <link> — BSD ln has no -n, so replace by hand
+  local target="$1" link="$2"
+  mkdir -p "$(dirname "$link")"
+  rm -f "$link"
+  ln -s "$target" "$link"
 }
 
 render_template() { # render_template <tpl> <out> <mode>
@@ -217,7 +234,7 @@ render_tmux() {
 set -g status-bg '$(tok "$mode" bg)'
 set -g status-fg '$(tok "$mode" text)'
 set -g status-left '#[fg=$(tok "$mode" accent),bold]#S #[default]'
-set -g status-right '#[fg=$(tok "$mode" accent_muted)]#(\$HOME/dotfiles/tmux/network.sh) #[fg=$(tok "$mode" text_faint)]%a %d %b #[fg=$(tok "$mode" text)]%I:%M %p'
+set -g status-right '#[fg=$(tok "$mode" accent_muted)]#(~/.config/tmux/network.sh) #[fg=$(tok "$mode" text_faint)]%a %d %b #[fg=$(tok "$mode" text)]%I:%M %p'
 set -g window-status-style 'fg=$(tok "$mode" text_faint),bg=default'
 set -g window-status-format '#[fg=$(tok "$mode" text_faint)]#I #[fg=$(tok "$mode" text_faint)]#W'
 set -g window-status-current-style 'fg=$(tok "$mode" text),bg=$(tok "$mode" surface),bold'
@@ -259,8 +276,13 @@ EOF
 }
 
 render_ly() { # ly reads a single config.ini, so it only follows the active mode
-  local mode="$1"
-  render_template "$DOTFILES/templates/ly.conf" "$DOTFILES/ly/config.ini" "$mode"
+  local mode="$1" file="$DOTFILES/ly/config.ini" content
+  mkdir -p "$DOTFILES/ly"
+  render_template "$DOTFILES/templates/ly.conf" "$file" "$mode"
+  # ly treats 0x00000000 as "use the terminal default color", not as black,
+  # so pure black (#000000) has to use TB_HI_BLACK (0x20000000) instead.
+  content="$(<"$file")"
+  printf '%s\n' "${content//0x00000000/0x20000000}" >"$file"
 }
 
 render_nvim() {
@@ -318,6 +340,10 @@ render_all() {
 # ───────────────────────────── apply ────────────────────────────────
 
 current() {
+  if [[ "$(uname -s)" == Darwin ]] && command -v defaults >/dev/null 2>&1; then
+    [[ "$(defaults read -g AppleInterfaceStyle 2>/dev/null)" == Dark ]] && echo dark || echo light
+    return
+  fi
   gsettings get "$IFACE" color-scheme 2>/dev/null | grep -q light && echo light || echo dark
 }
 
@@ -348,7 +374,11 @@ apply_wallpaper() { # apply_wallpaper <mode>
 set_mode() { # set_mode <light|dark>
   local mode="$1"
 
-  if command -v gsettings >/dev/null 2>&1; then
+  if [[ "$(uname -s)" == Darwin ]] && command -v osascript >/dev/null 2>&1; then
+    local dark_mode=false
+    [[ "$mode" == dark ]] && dark_mode=true
+    osascript -e "tell application \"System Events\" to tell appearance preferences to set dark mode to $dark_mode" >/dev/null 2>&1 || true
+  elif command -v gsettings >/dev/null 2>&1; then
     if [[ "$mode" == light ]]; then
       gsettings set "$IFACE" color-scheme prefer-light
       gsettings set "$IFACE" gtk-theme Adwaita
@@ -361,11 +391,11 @@ set_mode() { # set_mode <light|dark>
   mkdir -p "$STATE_DIR"
   printf '%s\n' "$mode" >"$STATE_DIR/mode"
 
-  ln -sfn "colors-$mode.css" "$DOTFILES/waybar/colors.css"
-  ln -sfn "colors-$mode.css" "$DOTFILES/swaync/colors.css"
-  ln -sfn "colors-$mode" "$DOTFILES/tofi/colors"
-  ln -sfn "colors-$mode.conf" "$DOTFILES/hyprlock/colors.conf"
-  ln -sfn "config-$mode" "$DOTFILES/cava/config"
+  symlink "colors-$mode.css" "$DOTFILES/waybar/colors.css"
+  symlink "colors-$mode.css" "$DOTFILES/swaync/colors.css"
+  symlink "colors-$mode" "$DOTFILES/tofi/colors"
+  symlink "colors-$mode.conf" "$DOTFILES/hyprlock/colors.conf"
+  symlink "config-$mode" "$DOTFILES/cava/config"
 
   render_ly "$mode"
   render_wallpaper "$mode"
