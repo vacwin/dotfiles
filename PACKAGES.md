@@ -87,7 +87,7 @@
 |---|---|---|
 | jq | `jq` | парсинг в waybar-модуле раскладки |
 | ansible | `ansible` | `scripts/ansible_decrypt` (ansible-vault) |
-| git | `git` | клонирование shaders/tpm в `install.sh` |
+| git | `git` | клонирование tpm в `install.sh` |
 
 ## Шрифты / курсор
 

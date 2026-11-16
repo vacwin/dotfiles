@@ -37,13 +37,6 @@ mkdir -p "$HOME/.config/ghostty"
 link ghostty/config "$HOME/.config/ghostty/config"
 link ghostty/config.d "$HOME/.config/ghostty/config.d"
 link ghostty/themes "$HOME/.config/ghostty/themes"
-link ghostty/shaders "$HOME/.config/ghostty/shaders"
-SHADERS_DIR="$DOTFILES/ghostty/shaders"
-if [[ ! -d "$SHADERS_DIR" ]]; then
-  git clone https://github.com/sahaj-b/ghostty-cursor-shaders "$SHADERS_DIR"
-else
-  git -C "$SHADERS_DIR" pull --ff-only
-fi
 
 # editor
 link nvim "$HOME/.config/nvim"

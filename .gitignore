@@ -1,6 +1,5 @@
 hypr/conf.d/local.conf
 ghostty/.DS*
-ghostty/shaders/
 .DS*
 
 # zsh runtime
