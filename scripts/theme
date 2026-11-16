@@ -340,11 +340,20 @@ render_all() {
 # ───────────────────────────── apply ────────────────────────────────
 
 current() {
+  local scheme
   if [[ "$(uname -s)" == Darwin ]] && command -v defaults >/dev/null 2>&1; then
     [[ "$(defaults read -g AppleInterfaceStyle 2>/dev/null)" == Dark ]] && echo dark || echo light
     return
   fi
-  gsettings get "$IFACE" color-scheme 2>/dev/null | grep -q light && echo light || echo dark
+  scheme="$(gsettings get "$IFACE" color-scheme 2>/dev/null)" || scheme=""
+  if [[ -n "$scheme" ]]; then
+    [[ "$scheme" == *light* ]] && echo light || echo dark
+    return
+  fi
+  # dconf/dbus can be unreachable early in the session (autostart, resume);
+  # fall back to the last mode written by set_mode instead of guessing dark.
+  [[ -r "$STATE_DIR/mode" ]] && scheme="$(<"$STATE_DIR/mode")"
+  [[ "$scheme" == light ]] && echo light || echo dark
 }
 
 reload() {

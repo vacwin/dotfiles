@@ -76,8 +76,10 @@ $wallpaper_light = $HOME/Pictures/wallpaper-light.png
 `wallpaper_<mode>`, ставит его через `awww img` и пишет
 `hyprlock/wallpaper.conf`, чтобы локскрин использовал ту же картинку. Если
 файла для режима ещё нет — предупреждение и откат на `$wallpaper`.
-Отдельно: `theme wallpaper light|dark` — применить без смены темы (этим
-пользуется autostart при логине).
+Отдельно: `theme wallpaper [light|dark]` — применить без смены темы; без
+аргумента берётся текущий режим. Этим пользуется autostart при логине и
+`scripts/monitor-ctl` при resume/hotplug, чтобы вернуть обои активной темы,
+а не `$wallpaper`.
 
 ## Новая тема
 

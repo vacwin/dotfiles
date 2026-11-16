@@ -5,14 +5,12 @@ DOTFILES="$(cd "$(dirname "$0")/.." && pwd)"
 
 # awww paints only the outputs that exist when it's called, so a monitor that
 # appears later stays black until the wallpaper is re-applied.
+# Use `theme wallpaper` instead of $wallpaper: it picks wallpaper_<mode> for the
+# active light/dark mode. Reading $wallpaper directly would always fall back to
+# the fixed fallback image (usually dark) after resume or hotplug.
 set_wallpaper() {
     command -v awww >/dev/null || return 0
-    local img
-    img=$(sed -n 's/^\$wallpaper[[:space:]]*=[[:space:]]*//p' \
-        "$DOTFILES/hypr/conf.d/local.conf" 2>/dev/null | head -1)
-    img=${img/\$HOME/$HOME}
-    [ -n "$img" ] && [ -f "$img" ] || return 0
-    awww img "$img" >/dev/null 2>&1
+    "$DOTFILES/scripts/theme" wallpaper >/dev/null 2>&1 || true
 }
 
 case "$1" in
