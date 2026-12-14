@@ -2,7 +2,9 @@ hypr/conf.d/local.conf
 ghostty/.DS*
 .DS*
 
-# zsh runtime
+# zsh local config and runtime
+/zsh/work.local.env.zsh
+/zsh/work.local.zsh
 zsh/.zsh_sessions/
 zsh/.zcompcache/
 zsh/*.bak.*
